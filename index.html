@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoofdsteden oefenen</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hoofdsteden"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#165a86"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vrolijk en helder, een overhoring die niet streng voelt
+   IDEA: een ansichtkaart met postzegel, op een blauwe atlaszee
+   PICTURE: de kaart zelf, groot en centraal, met een stempel per werelddeel
+   COLOUR and TYPE: zeeblauw veld, witte kaart, rood postaccent; Archivo
+   LAYOUT: titel, instellingen, voortgang, kaart; alles in een kolom */
+:root{color-scheme:light dark;--sea:light-dark(#165a86,#0a2131);--sea2:light-dark(#1d6a9a,#102d42);--card:light-dark(#fff,#15222d);--ink:light-dark(#13202a,#e8eef3);--mut:light-dark(#5a6a77,#9fb0bd);--red:light-dark(#d93a28,#ff6b57);--ok:light-dark(#18805a,#4fd39b);--okbg:light-dark(#e6f6ee,#123a2b);--badbg:light-dark(#fdecea,#43201b);--line:light-dark(#dfe6eb,#2a3a47);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);background-image:repeating-linear-gradient(0deg,transparent 0 59px,rgba(255,255,255,.06) 59px 60px),repeating-linear-gradient(90deg,transparent 0 59px,rgba(255,255,255,.06) 59px 60px);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px)}.wrap{max-width:680px;margin:0 auto}
+button{font:inherit;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{padding-bottom:0;color:var(--on)}.top h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.top p{margin:0;opacity:.85;max-width:60ch}
+.set{display:grid;gap:12px;margin-top:8px}
+#opts{margin-top:16px}#opts summary{color:var(--on);cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+#sum{font-weight:400;opacity:.8;font-size:14px}
+@media(max-width:600px){.top h1{font-size:30px}.top p.lead{font-size:15px}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>span{color:var(--on);opacity:.8;font-size:14px;width:100%}
+.pill{background:rgba(255,255,255,.14);color:var(--on);font-size:15px}
+.pill[aria-pressed=true]{background:var(--on);color:#13202a;font-weight:600}
+.go{background:var(--red);color:#fff;font-weight:600}
+.info{color:var(--on);opacity:.8;font-size:14px;margin:0}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Hoofdsteden oefenen</h1>
+<p class="lead">Typ het antwoord en druk op Enter. Fout? Dan krijg je dezelfde kaart na twee tot vier andere kaarten opnieuw.</p>
+<details id="opts" open><summary>Instellingen <span id="sum"></span></summary>
+<div class="set">
+<div class="row" id="dirs"><span>Richting</span>
+<button class="pill" data-dir="b">Beide kanten op</button><button class="pill" data-dir="c">Land naar hoofdstad</button><button class="pill" data-dir="l">Hoofdstad naar land</button></div>
+<div class="row" id="cts"><span>Werelddelen</span></div>
+<div class="row" id="ns"><span>Kaarten per sessie</span>
+<button class="pill" data-n="10">10</button><button class="pill" data-n="20">20</button><button class="pill" data-n="50">50</button><button class="pill" data-n="0">Alles</button></div>
+<div class="row"><button class="go" id="new">Nieuwe sessie</button><button class="pill" id="hard">Lastige kaarten</button></div>
+<p class="info" id="info"></p>
+</div></details></div></header>
+
+<style>
+.bar{height:10px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;width:0;background:#ffd84a;transition:width .3s}
+.stat{color:var(--on);font-size:14px;margin:0 0 14px;opacity:.9}
+.card{position:relative;background:var(--card);border-radius:18px;padding:clamp(22px,4vw,40px);box-shadow:0 18px 40px rgba(0,0,0,.25);min-height:340px}
+.card.in{animation:in .28s ease-out}@keyframes in{from{transform:translateX(30px) rotate(1deg);opacity:0}}
+.stamp{position:absolute;top:18px;right:18px;width:96px;padding:8px 6px;border:2px dashed var(--red);border-radius:6px;text-align:center;font-size:12px;line-height:1.2;color:var(--red);font-weight:600;transform:rotate(3deg)}
+.stamp svg{display:block;margin:0 auto 4px}
+.ask{color:var(--mut);margin:0 120px 4px 0;font-size:16px}
+.retry{display:inline-block;background:#ffd84a;color:#13202a;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+#q{font-size:clamp(32px,6.5vw,52px);line-height:1.05;margin:0 110px 24px 0;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}
+form{display:flex;gap:8px;flex-wrap:wrap}
+#a{flex:1 1 220px;font:inherit;font-size:18px;min-height:52px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink)}
+.ok{background:var(--ink);color:var(--card);font-weight:600;min-height:52px}
+.ghost{background:transparent;color:var(--mut);text-decoration:underline;padding:0 4px;margin-top:6px}
+.res{margin-top:18px;border-radius:12px;padding:16px 18px}
+.res.good{background:var(--okbg)}.res.bad{background:var(--badbg)}
+.res h3{margin:0 0 4px;font-size:20px}.res.good h3{color:var(--ok)}.res.bad h3{color:var(--red)}
+.res p{margin:4px 0}.res .note{color:var(--mut);font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sec{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.end h2{font-size:clamp(28px,5vw,40px);margin:0 0 8px;line-height:1.1}
+.end ul{padding-left:20px;margin:8px 0 16px}.end li{margin:2px 0}
+@media(max-width:600px){.stamp{width:78px;font-size:11px;top:12px;right:12px}.ask,#q{margin-right:84px}}
+</style>
+<main class="band"><div class="wrap">
+<div class="bar"><i id="bar"></i></div>
+<p class="stat" id="stat"></p>
+<div class="card" id="card" aria-live="polite"></div>
+</div></main>
+
+<style>footer{color:var(--on);opacity:.75;font-size:14px;padding-top:0}</style>
+<footer class="band"><div class="wrap">De lijst bevat de 193 VN-landen plus Vaticaanstad, Palestina, Kosovo en Taiwan. Bekende varianten (zoals Kiev, Beijing of Engelse spellingen) worden goedgekeurd, net als een kleine tikfout. Je voortgang en lastige kaarten worden op dit apparaat bewaard. De app werkt ook zonder internet.</div></footer>
+
+<script>
+{
+const RAW=`Afghanistan|Kabul|||AZ|
+Albanië|Tirana|Tiranë||EU|
+Algerije|Algiers|Alger/Algier|Algeria|AF|
+Andorra|Andorra la Vella|||EU|
+Angola|Luanda|||AF|
+Antigua en Barbuda|Saint John's|St. John's/St Johns|Antigua|NA|
+Argentinië|Buenos Aires|||ZA|
+Armenië|Jerevan|Yerevan/Erevan||AZ|
+Australië|Canberra|||OC|
+Azerbeidzjan|Bakoe|Baku|Azerbaijan|AZ|
+Bahama's|Nassau||Bahamas|NA|
+Bahrein|Manama||Bahrain|AZ|
+Bangladesh|Dhaka|Dacca||AZ|
+Barbados|Bridgetown|||NA|
+België|Brussel|Brussels/Bruxelles||EU|
+Belize|Belmopan|||NA|
+Benin|Porto-Novo|||AF|
+Bhutan|Thimphu|Thimpu||AZ|
+Bolivia|Sucre|La Paz||ZA|Regeringszetel: La Paz (wordt ook goedgekeurd).
+Bosnië en Herzegovina|Sarajevo||Bosnië/Bosnië-Herzegovina|EU|
+Botswana|Gaborone|||AF|
+Brazilië|Brasilia|||ZA|
+Brunei|Bandar Seri Begawan|||AZ|
+Bulgarije|Sofia|||EU|
+Burkina Faso|Ouagadougou|||AF|
+Burundi|Gitega|||AF|Tot 2019 was Bujumbura de hoofdstad.
+Cambodja|Phnom-Penh|||AZ|
+Canada|Ottawa|||NA|
+Centraal-Afrikaanse Republiek|Bangui||CAR/Centraal-Afrika|AF|
+Chili|Santiago|Santiago de Chile|Chile|ZA|
+China|Peking|Beijing||AZ|
+Colombia|Bogota|||ZA|
+Comoren|Moroni||Comoros|AF|
+Congo-Brazzaville|Brazzaville||Republiek Congo/Congo|AF|
+Congo-Kinshasa|Kinshasa||DR Congo/Democratische Republiek Congo/Congo|AF|
+Costa Rica|San José|||NA|
+Cuba|Havana|Habana/La Habana||NA|
+Cyprus|Nicosia|Lefkosia||EU|
+Denemarken|Kopenhagen|Copenhagen/København||EU|
+Djibouti|Djibouti|Djibouti-Stad||AF|
+Dominica|Roseau|||NA|
+Dominicaanse Republiek|Santo Domingo|||NA|
+Duitsland|Berlijn|Berlin||EU|
+Ecuador|Quito|||ZA|
+Egypte|Caïro|Cairo/Kairo||AF|
+El Salvador|San Salvador|||NA|
+Equatoriaal-Guinea|Malabo|||AF|
+Eritrea|Asmara|||AF|
+Estland|Tallinn|||EU|
+Eswatini|Mbabane|Lobamba|Swaziland|AF|Koninklijke en wetgevende hoofdstad: Lobamba (wordt ook goedgekeurd).
+Ethiopië|Addis Abeba|Addis Ababa||AF|
+Fiji|Suva|||OC|
+Filipijnen|Manilla|Manila|Filippijnen|AZ|
+Finland|Helsinki|||EU|
+Frankrijk|Parijs|Paris||EU|
+Gabon|Libreville|||AF|
+Gambia|Banjul|||AF|
+Georgië|Tbilisi|||AZ|
+Ghana|Accra|||AF|
+Grenada|Saint George's|St. George's/St Georges||NA|
+Griekenland|Athene|Athens/Athina||EU|
+Guatemala|Guatemala-Stad|Guatemala/Guatemala City||NA|
+Guinee|Conakry|||AF|
+Guinee-Bissau|Bissau|||AF|
+Guyana|Georgetown|||ZA|
+Haïti|Port-au-Prince|||NA|
+Honduras|Tegucigalpa|||NA|
+Hongarije|Boedapest|Budapest||EU|
+Ierland|Dublin|||EU|
+IJsland|Reykjavik|||EU|
+India|New Delhi|Delhi/Nieuw-Delhi||AZ|
+Indonesië|Jakarta|||AZ|De hoofdstad verhuist geleidelijk naar Nusantara.
+Irak|Bagdad|Baghdad||AZ|
+Iran|Teheran|Tehran||AZ|
+Israël|Jeruzalem|Jerusalem||AZ|Internationaal betwist; veel ambassades zitten in Tel Aviv.
+Italië|Rome|Roma||EU|
+Ivoorkust|Yamoussoukro||Côte d'Ivoire|AF|Economisch centrum: Abidjan.
+Jamaica|Kingston|||NA|
+Japan|Tokio|Tokyo||AZ|
+Jemen|Sanaa|||AZ|
+Jordanië|Amman|||AZ|
+Kaapverdië|Praia||Cabo Verde|AF|
+Kameroen|Yaoundé|||AF|
+Kazachstan|Astana|Nur-Sultan||AZ|Heette van 2019 tot 2022 Nur-Sultan.
+Kenia|Nairobi||Kenya|AF|
+Kirgizië|Bisjkek|Bishkek|Kirgizstan/Kirgistan|AZ|
+Kiribati|Zuid-Tarawa|Tarawa/South Tarawa||OC|
+Koeweit|Koeweit-Stad|Koeweit/Kuwait/Kuwait City||AZ|
+Kroatië|Zagreb|||EU|
+Laos|Vientiane|||AZ|
+Lesotho|Maseru|||AF|
+Letland|Riga|||EU|
+Libanon|Beiroet|Beirut||AZ|
+Liberia|Monrovia|||AF|
+Libië|Tripoli|||AF|
+Liechtenstein|Vaduz|||EU|
+Litouwen|Vilnius|||EU|
+Luxemburg|Luxemburg|Luxembourg||EU|
+Madagaskar|Antananarivo|||AF|
+Malawi|Lilongwe|||AF|
+Maldiven|Malé|||AZ|
+Maleisië|Kuala Lumpur|Putrajaya|Malaysia|AZ|Regeringszetel: Putrajaya (wordt ook goedgekeurd).
+Mali|Bamako|||AF|
+Malta|Valletta|||EU|
+Marokko|Rabat|||AF|
+Marshalleilanden|Majuro|||OC|
+Mauritanië|Nouakchott|||AF|
+Mauritius|Port Louis|||AF|
+Mexico|Mexico-Stad|Mexico/Mexico City||NA|
+Micronesia|Palikir|||OC|
+Moldavië|Chisinau|Kisjinev|Moldova|EU|
+Monaco|Monaco|||EU|
+Mongolië|Ulaanbaatar|Ulan Bator||AZ|
+Montenegro|Podgorica|||EU|
+Mozambique|Maputo|||AF|
+Myanmar|Naypyidaw|Naypyitaw/Nay Pyi Taw|Birma/Burma|AZ|
+Namibië|Windhoek|||AF|
+Nauru|Yaren|||OC|Nauru heeft geen officiële hoofdstad; Yaren is de regeringszetel.
+Nederland|Amsterdam|||EU|Regeringszetel: Den Haag.
+Nepal|Kathmandu|Kathmandoe||AZ|
+Nicaragua|Managua|||NA|
+Nieuw-Zeeland|Wellington|||OC|
+Niger|Niamey|||AF|
+Nigeria|Abuja|||AF|
+Noord-Korea|Pyongyang|Pjongjang||AZ|
+Noord-Macedonië|Skopje||Macedonië|EU|
+Noorwegen|Oslo|||EU|
+Oeganda|Kampala||Uganda|AF|
+Oekraïne|Kyiv|Kiev/Kyjiv||EU|
+Oezbekistan|Tasjkent|Tashkent|Uzbekistan|AZ|
+Oman|Muscat|Masqat/Maskat||AZ|
+Oostenrijk|Wenen|Wien/Vienna||EU|
+Oost-Timor|Dili||Timor-Leste|AZ|
+Pakistan|Islamabad|||AZ|
+Palau|Ngerulmud|||OC|
+Panama|Panama-Stad|Panama/Panama City||NA|
+Papoea-Nieuw-Guinea|Port Moresby||Papua-Nieuw-Guinea|OC|
+Paraguay|Asunción|||ZA|
+Peru|Lima|||ZA|
+Polen|Warschau|Warsaw/Warszawa||EU|
+Portugal|Lissabon|Lisbon/Lisboa||EU|
+Qatar|Doha|||AZ|
+Roemenië|Boekarest|Bucharest/Bucuresti||EU|
+Rusland|Moskou|Moscow/Moskva||EU|
+Rwanda|Kigali|||AF|
+Saint Kitts en Nevis|Basseterre||St. Kitts en Nevis/Saint Kitts|NA|
+Saint Lucia|Castries||St. Lucia|NA|
+Saint Vincent en de Grenadines|Kingstown||St. Vincent en de Grenadines/Saint Vincent|NA|
+Salomonseilanden|Honiara||Solomon Islands|OC|
+Samoa|Apia|||OC|
+San Marino|San Marino|||EU|
+Sao Tomé en Principe|Sao Tomé|||AF|
+Saoedi-Arabië|Riyad|Riyadh|Saudi-Arabië|AZ|
+Senegal|Dakar|||AF|
+Servië|Belgrado|Belgrade/Beograd||EU|
+Seychellen|Victoria|||AF|
+Sierra Leone|Freetown|||AF|
+Singapore|Singapore|||AZ|
+Slovenië|Ljubljana|||EU|
+Slowakije|Bratislava||Slovakije|EU|
+Soedan|Khartoem|Khartoum||AF|
+Somalië|Mogadishu|Mogadisjoe/Mogadisjo||AF|
+Spanje|Madrid|||EU|
+Sri Lanka|Sri Jayewardenepura Kotte|Kotte||AZ|Grootste stad en handelscentrum: Colombo.
+Suriname|Paramaribo|||ZA|
+Syrië|Damascus|||AZ|
+Tadzjikistan|Doesjanbe|Dushanbe|Tadjikistan|AZ|
+Tanzania|Dodoma|||AF|Grootste stad: Dar es Salaam.
+Thailand|Bangkok|||AZ|
+Togo|Lomé|||AF|
+Tonga|Nuku'alofa|||OC|
+Trinidad en Tobago|Port of Spain|||NA|
+Tsjaad|N'Djamena|||AF|
+Tsjechië|Praag|Praha/Prague|Tsjechische Republiek|EU|
+Tunesië|Tunis|||AF|
+Turkije|Ankara||Turkiye|AZ|
+Turkmenistan|Asjchabad|Ashgabat/Asjgabat||AZ|
+Tuvalu|Funafuti|||OC|
+Uruguay|Montevideo|||ZA|
+Vanuatu|Port Vila|||OC|
+Venezuela|Caracas|||ZA|
+Verenigd Koninkrijk|Londen|London|VK/Groot-Brittannië|EU|
+Verenigde Arabische Emiraten|Abu Dhabi||VAE/Emiraten|AZ|
+Verenigde Staten|Washington D.C.|Washington|VS/Amerika/USA/Verenigde Staten van Amerika|NA|
+Vietnam|Hanoi|||AZ|
+Wit-Rusland|Minsk||Belarus|EU|
+Zambia|Lusaka|||AF|
+Zimbabwe|Harare|||AF|
+Zuid-Afrika|Pretoria|Kaapstad/Bloemfontein/Cape Town||AF|Zuid-Afrika heeft drie hoofdsteden: Pretoria (regering), Kaapstad (parlement) en Bloemfontein (rechtspraak).
+Zuid-Korea|Seoul|||AZ|
+Zuid-Soedan|Juba|||AF|
+Zweden|Stockholm|||EU|
+Zwitserland|Bern|Berne||EU|
+Vaticaanstad|Vaticaanstad|||EU|
+Palestina|Ramallah|Oost-Jeruzalem||AZ|Ramallah is de bestuurszetel; Palestina claimt Oost-Jeruzalem als hoofdstad.
+Kosovo|Pristina|Prishtina||EU|
+Taiwan|Taipei|Taipeh||AZ|`;
+const CT={EU:'Europa',AZ:'Azië',AF:'Afrika',NA:'Noord- en Midden-Amerika',ZA:'Zuid-Amerika',OC:'Oceanië'};
+const C=RAW.trim().split('\n').map(l=>{const p=l.split('|');return{land:p[0],cap:p[1],ca:p[2]?p[2].split('/'):[],la:p[3]?p[3].split('/'):[],ct:p[4],note:p[5]||''}});
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'en').replace(/[^a-z0-9]/g,'');
+const trivial=c=>{const a=norm(c.land),b=norm(c.cap);return a.includes(b)||b.includes(a)};
+const lev=(a,b)=>{let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]};
+const grade=(v,ans)=>{const n=norm(v);if(!n)return 0;const N=ans.map(norm);if(N.includes(n))return 2;for(const a of N){const t=a.length>=9?2:a.length>=5?1:0;if(t&&lev(n,a)<=t)return 1}return 0};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let ST=LS.get('hs-stats',{});
+const CFG=Object.assign({dir:'b',ct:Object.keys(CT),n:20},LS.get('hs-cfg',{}));
+const key=x=>x.c.land+'>'+x.d;
+const isHard=k=>{const s=ST[k];return !!(s&&s.w>0&&s.s<2)};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+const card=$('card');
+const globe='<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="14" cy="14" rx="5" ry="12" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 14h24M4.5 8h19M4.5 20h19" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+$('cts').insertAdjacentHTML('beforeend',Object.entries(CT).map(([k,v])=>`<button class="pill" data-ct="${k}">${v}</button>`).join(''));
+
+function pool(){const out=[];for(const c of C){if(!CFG.ct.includes(c.ct))continue;if(CFG.dir!=='l')out.push({c,d:'c'});if(CFG.dir!=='c'&&!trivial(c))out.push({c,d:'l'})}return out}
+function hardList(){const out=[];for(const c of C)for(const d of['c','l']){const x={c,d};if(isHard(key(x)))out.push(x)}return out}
+
+function syncUI(){
+  document.querySelectorAll('[data-dir]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===CFG.dir));
+  document.querySelectorAll('[data-ct]').forEach(b=>b.setAttribute('aria-pressed',CFG.ct.includes(b.dataset.ct)));
+  document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===CFG.n));
+  const h=hardList().length;$('hard').textContent=`Lastige kaarten (${h})`;$('hard').disabled=!h;$('hard').style.opacity=h?1:.5;
+  const p=pool().length;$('info').textContent=`Er zijn ${p} kaarten met deze instellingen. Een kaart blijft lastig tot je hem twee keer achter elkaar goed hebt.`;
+  const dn={b:'beide kanten op',c:'land naar hoofdstad',l:'hoofdstad naar land'}[CFG.dir];
+  $('sum').textContent=`(${dn}, ${CFG.n?CFG.n+' kaarten':'alle kaarten'}, ${CFG.ct.length===6?'alle werelddelen':CFG.ct.length+' werelddelen'})`;
+  LS.set('hs-cfg',CFG);
+}
+
+let S=null;
+function start(cards,label){cards.forEach(x=>x.m=0);S={q:shuffle(cards.slice()),total:cards.length,done:0,first:0,miss:[],cur:null,ans:false,prev:null,label};next()}
+function newSession(){let p=shuffle(pool());if(CFG.n)p=p.slice(0,CFG.n);start(p,'')}
+
+function prog(){
+  $('bar').style.width=(S.total?S.done/S.total*100:0)+'%';
+  $('stat').textContent=`${S.label?S.label+' · ':''}${S.done} van ${S.total} klaar · ${S.first} in één keer goed · ${S.miss.length} fout gehad`;
+}
+
+function next(){
+  S.cur=S.q.shift();S.ans=false;prog();
+  if(!S.cur)return end();
+  const x=S.cur,c=x.c;
+  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
+  card.innerHTML=`<div class="stamp">${globe}${esc(CT[c.ct])}</div>
+  ${x.m?'<span class="retry">Nieuwe poging</span>':''}
+  <p class="ask">${x.d==='c'?'Wat is de hoofdstad van':'Van welk land is dit de hoofdstad?'}</p>
+  <h2 id="q">${esc(x.d==='c'?c.land:c.cap)}</h2>
+  <form id="f" autocomplete="off"><input id="a" aria-label="Jouw antwoord" placeholder="${x.d==='c'?'Typ de hoofdstad':'Typ het land'}" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="ok" id="chk">Controleer</button></form>
+  <button class="ghost" id="skip" type="button">Weet ik niet, laat zien</button>
+  <div id="res"></div>`;
+  $('f').addEventListener('submit',e=>{e.preventDefault();S.ans?next():answer(false)});
+  $('skip').addEventListener('click',()=>answer(true));
+  $('a').focus({preventScroll:true});
+}
+
+function answer(giveUp){
+  if(S.ans)return;
+  const x=S.cur,c=x.c,inp=$('a'),v=giveUp?'':inp.value;
+  if(!giveUp&&!norm(v)){inp.focus();return}
+  const all=x.d==='c'?[c.cap,...c.ca]:[c.land,...c.la];
+  const g=giveUp?0:grade(v,all),k=key(x);
+  S.prev={k,s:ST[k]?Object.assign({},ST[k]):null};
+  const s=ST[k]||(ST[k]={r:0,w:0,s:0});
+  S.ans=true;inp.readOnly=true;$('chk').textContent='Volgende';$('skip').hidden=true;
+  const fact=x.d==='c'?`De hoofdstad van <b>${esc(c.land)}</b> is <b>${esc(c.cap)}</b>.`:`<b>${esc(c.cap)}</b> is de hoofdstad van <b>${esc(c.land)}</b>.`;
+  const note=c.note?`<p class="note">${esc(c.note)}</p>`:'';
+  let html;
+  if(g){
+    s.r++;s.s++;S.done++;if(!x.m)S.first++;
+    html=`<div class="res good"><h3>${g===2?'Goed!':'Goed, let wel op de spelling'}</h3><p>${fact}</p>${note}</div>`;
+  }else{
+    s.w++;s.s=0;x.m++;if(x.m===1)S.miss.push(x);
+    const pos=Math.min(2+Math.floor(Math.random()*3),S.q.length);S.q.splice(pos,0,x);
+    const back=pos===0?'Deze kaart komt meteen terug.':`Deze kaart komt terug na ${pos} ${pos===1?'andere kaart':'andere kaarten'}.`;
+    html=`<div class="res bad"><h3>${giveUp?'Geen probleem':'Helaas, niet goed'}</h3>${giveUp?'':`<p>Jij typte: ${esc(v)}</p>`}<p>${fact}</p>${note}<p>${back}</p>
+    ${giveUp?'':'<div class="acts"><button class="sec" id="ovr" type="button">Toch goed rekenen</button></div>'}</div>`;
+  }
+  LS.set('hs-stats',ST);
+  $('res').innerHTML=html;
+  const o=$('ovr');if(o)o.addEventListener('click',override);
+  prog();syncUI();inp.focus({preventScroll:true});
+}
+
+function override(){
+  const x=S.cur,k=S.prev.k,i=S.q.indexOf(x);
+  if(i>-1)S.q.splice(i,1);
+  x.m--;if(!x.m)S.miss.splice(S.miss.indexOf(x),1);
+  ST[k]=S.prev.s?Object.assign({},S.prev.s):{r:0,w:0,s:0};ST[k].r++;ST[k].s++;
+  S.done++;if(!x.m)S.first++;LS.set('hs-stats',ST);
+  const r=$('res').firstElementChild;r.className='res good';r.querySelector('h3').textContent='Goed gerekend';
+  r.querySelectorAll('p').forEach(p=>{if(p.textContent.startsWith('Deze kaart'))p.remove()});
+  $('ovr').parentElement.remove();prog();syncUI();$('a').focus({preventScroll:true});
+}
+
+function end(){
+  if(!S.total){card.innerHTML='<div class="end"><h2>Geen kaarten</h2><p>Kies minstens één werelddeel of een andere richting.</p></div>';return}
+  const m=S.miss;
+  card.innerHTML=`<div class="end"><h2>${m.length?'Sessie klaar':'Alles in één keer goed!'}</h2>
+  <p>Je had ${S.first} van de ${S.total} kaarten in één keer goed.</p>
+  ${m.length?`<p>Deze gingen eerst fout:</p><ul>${m.map(x=>`<li>${esc(x.c.land)} = ${esc(x.c.cap)}</li>`).join('')}</ul>`:''}
+  <div class="acts">${m.length?'<button class="go" id="again">Oefen deze fouten opnieuw</button>':''}<button class="sec" id="fresh">Nieuwe sessie</button></div></div>`;
+  const a=$('again');if(a)a.addEventListener('click',()=>start(m.map(x=>({c:x.c,d:x.d})),'Fouten herhalen'));
+  $('fresh').addEventListener('click',newSession);
+  (a||$('fresh')).focus({preventScroll:true});
+}
+
+$('dirs').addEventListener('click',e=>{const b=e.target.closest('[data-dir]');if(!b)return;CFG.dir=b.dataset.dir;syncUI();newSession()});
+$('cts').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(!b)return;const k=b.dataset.ct,i=CFG.ct.indexOf(k);
+  if(i>-1){if(CFG.ct.length===1)return;CFG.ct.splice(i,1)}else CFG.ct.push(k);syncUI();newSession()});
+$('ns').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;CFG.n=+b.dataset.n;syncUI();newSession()});
+$('new').addEventListener('click',newSession);
+$('hard').addEventListener('click',()=>{const h=hardList();if(h.length)start(h,'Lastige kaarten')});
+
+try{if(matchMedia('(max-width:600px)').matches)$('opts').open=false}catch(e){}
+syncUI();newSession();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
